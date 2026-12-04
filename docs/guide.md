@@ -173,6 +173,10 @@ The Library pane holds:
 move one row of covers. Click a cover to select it. The setting is
 **Appearance → Albums as grid**.
 
+To step one cover at a time instead, also from the end of a row to the start
+of the next, give keys to **Next item** and **Previous item**
+([Change a key](#change-a-key)).
+
 ### Search
 
 `/` searches everything at once. Results come in groups: Artists, Albums,
@@ -647,6 +651,8 @@ All defaults. Keys with "or" have two defaults.
 | Previous pane | `shift+tab` |
 | Down | `j` or `↓` |
 | Up | `k` or `↑` |
+| Next item (one cover in the grid) | not set |
+| Previous item (one cover in the grid) | not set |
 | Top | `g` or `home` |
 | Bottom | `G` or `end` |
 | Page down | `pagedown` or `ctrl+d` |
@@ -688,6 +694,20 @@ Key names: letters and symbols as they are (`J` means shift+j), `space`,
 `enter`, `esc`, `tab`, `backtab`, `backspace`, `delete`, `left`, `right`, `up`,
 `down`, `home`, `end`, `pageup`, `pagedown`, `f1` … `f12`, with `ctrl+`,
 `alt+` or `shift+` in front.
+
+**Next item** and **Previous item** have no key at first. They move one item
+at a time. In the [album grid](#album-grid) that is one cover, and at the end
+of a row they go on to the next row, where Down and Up move a whole row. In
+every other list they do the same as Down and Up. To put them on `j` / `k` and
+keep the arrows for rows:
+
+```toml
+[keys]
+down = ["down"]
+up = ["up"]
+next_item = ["j"]
+prev_item = ["k"]
+```
 
 <details>
 <summary>Action names for config.toml</summary>
@@ -744,6 +764,8 @@ Key names: letters and symbols as they are (`J` means shift+j), `space`,
 | `prev_pane` | Previous pane |
 | `down` | Down |
 | `up` | Up |
+| `next_item` | Next item |
+| `prev_item` | Previous item |
 | `top` | Top |
 | `bottom` | Bottom |
 | `page_down` | Page down |

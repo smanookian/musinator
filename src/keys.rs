@@ -33,6 +33,8 @@ pub enum Action {
     PrevPane,
     Down,
     Up,
+    NextItem,
+    PrevItem,
     Top,
     Bottom,
     PageDown,
@@ -141,6 +143,8 @@ actions! {
     PrevPane "prev_pane" "Move" "Previous pane" ["backtab"];
     Down "down" "Move" "Down" ["j", "down"];
     Up "up" "Move" "Up" ["k", "up"];
+    NextItem "next_item" "Move" "Next item (one cover in the grid)" [];
+    PrevItem "prev_item" "Move" "Previous item (one cover in the grid)" [];
     Top "top" "Move" "Top" ["g", "home"];
     Bottom "bottom" "Move" "Bottom" ["G", "end"];
     PageDown "page_down" "Move" "Page down" ["pagedown", "ctrl+d"];
@@ -382,6 +386,23 @@ mod tests {
         let k = Keymap::new(&o);
         assert_eq!(k.keys(Action::Down), &[f9]);
         assert_eq!(k.action(&ev(KeyCode::Char('j'), KeyModifiers::NONE)), None);
+    }
+
+    #[test]
+    fn next_item_has_no_key_until_set() {
+        let k = Keymap::new(&HashMap::new());
+        assert!(k.keys(Action::NextItem).is_empty() && k.keys(Action::PrevItem).is_empty());
+        assert_eq!(k.action(&ev(KeyCode::Char('j'), KeyModifiers::NONE)), Some(Action::Down));
+        // The example in the guide: j / k step one item, the arrows keep moving by rows.
+        let o: HashMap<String, Vec<String>> = [("down", "down"), ("up", "up"), ("next_item", "j"), ("prev_item", "k")]
+            .into_iter()
+            .map(|(id, key)| (id.to_string(), vec![key.to_string()]))
+            .collect();
+        let k = Keymap::new(&o);
+        assert_eq!(k.action(&ev(KeyCode::Char('j'), KeyModifiers::NONE)), Some(Action::NextItem));
+        assert_eq!(k.action(&ev(KeyCode::Char('k'), KeyModifiers::NONE)), Some(Action::PrevItem));
+        assert_eq!(k.action(&ev(KeyCode::Down, KeyModifiers::NONE)), Some(Action::Down));
+        assert_eq!(k.action(&ev(KeyCode::Up, KeyModifiers::NONE)), Some(Action::Up));
     }
 
     #[test]

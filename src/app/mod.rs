@@ -712,6 +712,19 @@ impl App {
         self.dirty = true;
     }
 
+    /// One item forward or back. In the album grid that is one cover, also from the end of
+    /// a row to the start of the next; in every other list it is the same as Down / Up.
+    fn move_item(&mut self, delta: isize) {
+        if self.screen == Screen::Library && self.focus == Focus::List {
+            if let Some(v) = self.list_mut() {
+                v.cursor = step(v.cursor, delta, v.items.len());
+            }
+            self.dirty = true;
+        } else {
+            self.move_cursor(delta, 0);
+        }
+    }
+
     /// Columns in the album grid, when it is showing.
     pub fn grid_cols(&self) -> Option<usize> {
         let v = self.list()?;
@@ -954,13 +967,7 @@ impl App {
             Action::SeekBack | Action::SeekFwd
                 if self.screen == Screen::Library && self.focus == Focus::List && self.grid_cols().is_some() =>
             {
-                let d: isize = if a == Action::SeekFwd { 1 } else { -1 };
-                if let Some(v) = self.list_mut()
-                    && !v.items.is_empty()
-                {
-                    v.cursor = (v.cursor as isize + d).clamp(0, v.items.len() as isize - 1) as usize;
-                }
-                self.dirty = true;
+                self.move_item(if a == Action::SeekFwd { 1 } else { -1 });
             }
             Action::SeekBack | Action::SeekFwd | Action::SeekBackBig | Action::SeekFwdBig => {
                 if !self.can_seek() {
@@ -1047,6 +1054,8 @@ impl App {
             }
             Action::Down => self.move_cursor(1, 0),
             Action::Up => self.move_cursor(-1, 0),
+            Action::NextItem => self.move_item(1),
+            Action::PrevItem => self.move_item(-1),
             Action::Top => self.move_cursor(isize::MIN, 0),
             Action::Bottom => self.move_cursor(isize::MAX, 0),
             Action::PageDown => self.move_cursor(1, self.hit.page.max(1)),
@@ -1941,6 +1950,11 @@ fn plain(msg: &str) -> String {
     s
 }
 
+/// The cursor after moving `delta` items in a list of `n`. It stops at the first and the last item.
+fn step(cursor: usize, delta: isize, n: usize) -> usize {
+    cursor.saturating_add_signed(delta).min(n.saturating_sub(1))
+}
+
 fn is_podcast(t: &Track) -> bool {
     t.r.as_ref().is_some_and(|r| &*r.source == crate::source::podcast::ID)
 }
@@ -2318,6 +2332,24 @@ mod plain_tests {
         assert!(!super::konsole_draws_kitty(Some("260400")));
         assert!(!super::konsole_draws_kitty(None));
         assert!(!super::konsole_draws_kitty(Some("")));
+    }
+
+    #[test]
+    fn item_steps_cross_grid_rows_and_stop_at_the_ends() {
+        // 12 albums in a grid of 7 columns: the rows are 0..=6 and 7..=11.
+        let n = 12;
+        assert_eq!(super::step(6, 1, n), 7, "end of the first row to the start of the second");
+        assert_eq!(super::step(7, -1, n), 6, "and back");
+        assert_eq!(super::step(11, 1, n), 11, "stops at the last album");
+        assert_eq!(super::step(0, -1, n), 0, "stops at the first album");
+        // From the first album, stepping forward visits each one in reading order, then stays on the last.
+        let mut c = 0;
+        for want in (1..n).chain([n - 1, n - 1]) {
+            c = super::step(c, 1, n);
+            assert_eq!(c, want);
+        }
+        assert_eq!(super::step(0, 1, 0), 0, "empty list");
+        assert_eq!(super::step(0, -1, 0), 0, "empty list");
     }
 }
 
