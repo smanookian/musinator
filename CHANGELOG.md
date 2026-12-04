@@ -2,6 +2,13 @@
 
 The section for a version becomes its release notes on GitHub and in the update window (`U`).
 
+## 0.1.13
+
+### New
+
+- Two new key actions, **Next item** and **Previous item**: in the album grid they move one cover at a time, also from the end of a row to the next. Elsewhere they work like Down / Up. They have no key at first; set them in Settings → Keys, or put `next_item = ["j"]` and `prev_item = ["k"]` under `[keys]` in config.toml. Thanks to @atownsend1987 (#5).
+- `install.sh` builds from a source checkout on any CPU, for example ARM. Thanks to @unionjones (#4).
+
 ## 0.1.12
 
 ### New
