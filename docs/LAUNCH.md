@@ -42,7 +42,7 @@ Step-by-step process for next time: `~/Projects/Stevinator/docs/LAUNCH_PLAYBOOK.
 | r/tui | ✓ crossposted (flair: AI assisted) |
 | r/rust weekly thread | ✓ commented |
 | Hacker News (Show HN) | ✓ posted |
-| X | open: web posting blocked ("looks automated"); try the phone app or another browser |
+| X | blocked: account flagged "automated" since 2026-11-11 (web and app, Wi-Fi and mobile data, no drafts, password reset done). Waiting for X support; test once a week |
 | Omarchy Discord | ✓ posted in #omarchy-apps |
 | dev.to, Medium, Substack | ✓ posted |
 | Newsletter (Kit) | open: text in "Newsletter (Kit)" below |
