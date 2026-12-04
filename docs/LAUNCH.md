@@ -48,6 +48,7 @@ Step-by-step process for next time: `~/Projects/Stevinator/docs/LAUNCH_PLAYBOOK.
 | Newsletter (Kit) | open: text in "Newsletter (Kit)" below |
 | LinkedIn | open: story post in "LinkedIn" below, links in the first comment |
 | r/commandline | open: **on or after 2026-11-23**, written by you, flair Terminal User Interface |
+| Bluesky | open: profile + thread in "Bluesky" below |
 | Mastodon | not used |
 
 ---
@@ -367,6 +368,53 @@ curl -fsSL https://raw.githubusercontent.com/smanookian/musinator/main/install.s
 If you try it, tell me what sounds wrong or looks off on your machine: open an issue on GitHub [link: https://github.com/smanookian/musinator/issues], or leave a comment under the blog post [link: the post URL] or on Reddit. I read everything.
 
 Most of the code was written with an AI coding assistant; I designed it, reviewed it and tested it on my machine.
+
+I hope to see you next time. Steve out. Tschau!
+```
+
+---
+
+## Bluesky
+
+300 characters per post. Video `docs/demo/musinator-demo.mp4` on post 1 (Bluesky plays it in the feed). Post 1 first, then 2–4 as replies to it ("Add another post" in the composer builds the thread in one go).
+
+**Profile:** display name `Stepan Manookian`; avatar `~/Projects/Stevinator/public/cv-pic.png`; banner `~/Projects/Stevinator/public/images/banners/x.png` (1500×500, Bluesky's 3:1). Bio:
+
+```
+Software developer and IT project manager. I build free terminal apps for Linux and Omarchy (Musinator, Lazynator, …) and write about practical AI engineering.
+
+stevinator.com
+```
+
+**1/** (with the video)
+```
+So here is the thing about music in the terminal: fast, but it looks like 1998.
+
+So I built Musinator. Real album covers, lyrics in time with the song, 22 themes that switch live. Free and open source, for Omarchy and any Linux.
+
+#Linux #Rust #Omarchy #OpenSource
+```
+
+**2/**
+```
+Since the launch: 12 updates, most of them from your reports.
+
+Covers now also show inside tmux and in KDE's Konsole, you can open songs straight from your file manager, and Musinator updates itself: press U.
+```
+
+**3/**
+```
+Not only your files: internet radio, podcasts with download and resume, and your Navidrome or Jellyfin server. Same screens, same search.
+
+Gapless in every format, near 0% CPU when idle. No account, no telemetry.
+```
+
+**4/**
+```
+One line to install, no sudo, and everything else:
+https://stevinator.com/apps/musinator
+
+Most of the code was written with an AI coding assistant; I designed it, reviewed it and tested it.
 
 I hope to see you next time. Steve out. Tschau!
 ```
