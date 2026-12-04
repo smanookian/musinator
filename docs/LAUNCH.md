@@ -388,9 +388,9 @@ stevinator.com
 
 **1/** (with the video)
 ```
-So here is the thing about music in the terminal: fast, but it looks like 1998.
+Music in the terminal is fast, but it usually looks like 1998.
 
-So I built Musinator. Real album covers, lyrics in time with the song, 22 themes that switch live. Free and open source, for Omarchy and any Linux.
+So I built Musinator: real album covers, lyrics in time with the song, 22 themes that switch live. Free and open source, for Omarchy and any Linux.
 
 #Linux #Rust #Omarchy #OpenSource
 ```
