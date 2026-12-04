@@ -48,7 +48,7 @@ Step-by-step process for next time: `~/Projects/Stevinator/docs/LAUNCH_PLAYBOOK.
 | Newsletter (Kit) | open: text in "Newsletter (Kit)" below |
 | LinkedIn | open: story post in "LinkedIn" below, links in the first comment |
 | r/commandline | open: **on or after 2026-11-23**, written by you, flair Terminal User Interface |
-| Bluesky | open: profile + thread in "Bluesky" below |
+| Bluesky | ✓ posted (@stevinator.com; reply tagging @ratatui.rs) |
 | Mastodon | not used |
 
 ---
