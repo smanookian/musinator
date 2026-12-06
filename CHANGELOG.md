@@ -2,7 +2,7 @@
 
 The section for a version becomes its release notes on GitHub and in the update window (`U`).
 
-## Unreleased
+## 0.1.14
 
 ### Safer
 
