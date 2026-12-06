@@ -1,0 +1,38 @@
+version: 2
+updates:
+  # Rust crates (Cargo.toml and Cargo.lock).
+  - package-ecosystem: "cargo"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    # Wait a week after a crate is published before proposing it, so a
+    # compromised or yanked release has time to be caught first.
+    cooldown:
+      default-days: 7
+    # One pull request for all minor and patch updates, instead of one each.
+    groups:
+      crates:
+        update-types: ["minor", "patch"]
+    commit-message:
+      prefix: "deps"
+    # zbus 6 drops zbus::blocking, which the desktop notifications use
+    # (src/mpris.rs, through mpris_server::zbus), and mpris-server 0.11 moves
+    # to zbus 6. Revisit both together.
+    ignore:
+      - dependency-name: "zbus"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "mpris-server"
+        versions: [">=0.11"]
+
+  # Actions used by the workflows in .github/workflows.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "ci"
