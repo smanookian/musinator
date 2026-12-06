@@ -11,14 +11,19 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      # Only GitHub's own checkout action runs here, next to the write token, and
+      # there is no build cache to restore: a release is built from scratch.
+      # Publishing uses gh with GH_TOKEN, not git push, so no stored credentials are needed.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: System packages
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             pkg-config clang libclang-dev libpipewire-0.3-dev libopus-dev ffmpeg
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - name: Rust toolchain
+        run: rustup toolchain install stable --profile minimal && rustup default stable
       - name: Test
         run: cargo test --workspace
       - name: Build
