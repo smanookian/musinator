@@ -1,10 +1,12 @@
 //! Control socket: `musinator play|pause|toggle|next|prev|stop|status [--json]`,
 //! `musinator <files or folders>` and `musinator --bar` talk to the running app over
-//! `$XDG_RUNTIME_DIR/musinator.sock` (one JSON line each way).
+//! `$XDG_RUNTIME_DIR/musinator.sock` (one JSON line each way). Without
+//! `XDG_RUNTIME_DIR` the socket goes in a folder only the user can open:
+//! `$TMPDIR/musinator-<uid>/`.
 
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::{UnixListener, UnixStream};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use anyhow::{Result, bail};
@@ -21,14 +23,41 @@ pub struct Request {
     pub reply: cb::Sender<Value>,
 }
 
-pub fn socket_path() -> PathBuf {
-    let dir = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
-    dir.join("musinator.sock")
+/// Where the socket lives. `XDG_RUNTIME_DIR` is private to the user already; the
+/// fallback folder in the shared temp folder is checked before it is used.
+pub fn socket_path() -> Result<PathBuf> {
+    let dir = match std::env::var_os("XDG_RUNTIME_DIR").filter(|d| !d.is_empty()) {
+        Some(d) => PathBuf::from(d),
+        // SAFETY: getuid has no preconditions and cannot fail.
+        None => private_dir(&std::env::temp_dir(), unsafe { libc::getuid() })?,
+    };
+    Ok(dir.join("musinator.sock"))
+}
+
+/// `base/musinator-<uid>`, a folder only `uid` can open. Made with mode 0700 if it
+/// is missing. One that is already there must be a real folder (not a link)
+/// owned by `uid`: another user could have made it first to catch the socket.
+fn private_dir(base: &Path, uid: u32) -> Result<PathBuf> {
+    use std::os::unix::fs::{DirBuilderExt, MetadataExt, PermissionsExt};
+    let dir = base.join(format!("musinator-{uid}"));
+    match std::fs::DirBuilder::new().mode(0o700).create(&dir) {
+        Ok(()) => return Ok(dir),
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
+        Err(e) => bail!("can't make the folder for Musinator's control socket ({}): {e}", dir.display()),
+    }
+    let m = std::fs::symlink_metadata(&dir)?;
+    if !m.file_type().is_dir() || m.uid() != uid {
+        bail!("{} belongs to someone else: remove it, or set XDG_RUNTIME_DIR", dir.display());
+    }
+    if m.mode() & 0o077 != 0 {
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700))?;
+    }
+    Ok(dir)
 }
 
 /// Listen for commands. Fails if another Musinator is running.
 pub fn serve() -> Result<cb::Receiver<Request>> {
-    let p = socket_path();
+    let p = socket_path()?;
     if UnixStream::connect(&p).is_ok() {
         bail!("Musinator is already running in another window: close it first, or use that one");
     }
@@ -63,7 +92,9 @@ pub fn serve() -> Result<cb::Receiver<Request>> {
 }
 
 pub fn cleanup() {
-    let _ = std::fs::remove_file(socket_path());
+    if let Ok(p) = socket_path() {
+        let _ = std::fs::remove_file(p);
+    }
 }
 
 /// Send one command to the running app.
@@ -77,7 +108,7 @@ pub fn open(paths: &[PathBuf]) -> Result<Value> {
 }
 
 fn send(msg: Value) -> Result<Value> {
-    let mut s = UnixStream::connect(socket_path()).map_err(|_| anyhow::anyhow!("Musinator is not running"))?;
+    let mut s = UnixStream::connect(socket_path()?).map_err(|_| anyhow::anyhow!("Musinator is not running"))?;
     s.set_read_timeout(Some(Duration::from_secs(3)))?;
     writeln!(s, "{msg}")?;
     let mut line = String::new();
@@ -173,4 +204,36 @@ pub fn bar_line() -> String {
     };
     let tooltip = format!("{}\n{} — {}\n{}", title, artist, v["album"].as_str().unwrap_or(""), status_text(&v));
     json!({ "text": text, "tooltip": tooltip, "class": state, "alt": state }).to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::private_dir;
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+
+    #[test]
+    fn socket_folder_is_private_and_owned() {
+        let base = tempfile::tempdir().unwrap();
+        let me = std::fs::metadata(base.path()).unwrap().uid();
+        let dir = private_dir(base.path(), me).unwrap();
+        assert_eq!(std::fs::metadata(&dir).unwrap().permissions().mode() & 0o777, 0o700);
+        // Ours already, but opened up: closed again.
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o777)).unwrap();
+        assert_eq!(private_dir(base.path(), me).unwrap(), dir);
+        assert_eq!(std::fs::metadata(&dir).unwrap().permissions().mode() & 0o777, 0o700);
+        // A folder with someone's name that another user made first: refused.
+        let other = me + 1;
+        std::fs::create_dir(base.path().join(format!("musinator-{other}"))).unwrap();
+        assert!(private_dir(base.path(), other).is_err());
+    }
+
+    #[test]
+    fn a_link_in_place_of_the_socket_folder_is_refused() {
+        let base = tempfile::tempdir().unwrap();
+        let me = std::fs::metadata(base.path()).unwrap().uid();
+        let elsewhere = base.path().join("elsewhere");
+        std::fs::create_dir(&elsewhere).unwrap();
+        std::os::unix::fs::symlink(&elsewhere, base.path().join(format!("musinator-{me}"))).unwrap();
+        assert!(private_dir(base.path(), me).is_err());
+    }
 }

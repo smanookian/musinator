@@ -877,7 +877,7 @@ From a terminal: `musinator update`.
 | `~/.local/state/musinator/lastfm.json` | Last.fm login and waiting scrobbles |
 | `~/.cache/musinator/art/` | cover cache |
 | `~/.cache/musinator/lyrics/` | lyrics found online |
-| `$XDG_RUNTIME_DIR/musinator.sock` | control socket for the commands |
+| `$XDG_RUNTIME_DIR/musinator.sock` | control socket for the commands (without `XDG_RUNTIME_DIR`: `$TMPDIR/musinator-<uid>/musinator.sock`, a folder only you can open) |
 
 If you set `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME` or
 `XDG_CACHE_HOME`, Musinator uses those folders instead.
