@@ -25,7 +25,8 @@ Usage:
   musinator prev            previous song
   musinator stop            stop
   musinator status [--json] what is playing
-  musinator --bar           one line of JSON for the Omarchy bar or Waybar
+  musinator --bar           one line of JSON for the Omarchy bar
+  musinator --waybar        the same for Waybar (tags escaped for its markup)
   musinator update          install the newest version
   musinator --version
   musinator --help
@@ -56,8 +57,8 @@ fn main() {
                 1
             }
         },
-        Some("--bar") => {
-            println!("{}", ipc::bar_line());
+        Some(flag @ ("--bar" | "--waybar")) => {
+            println!("{}", ipc::bar_line(flag == "--waybar"));
             0
         }
         Some("--help" | "-h" | "help") => {

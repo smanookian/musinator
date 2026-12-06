@@ -51,6 +51,18 @@ impl AudioFormat {
 }
 
 /// 44100 -> "44.1", 96000 -> "96".
+/// `s` without control characters (escape sequences and the like), for text
+/// from tags, servers and feeds that goes straight to a terminal.
+pub fn plain_text(s: &str) -> String {
+    s.chars().filter(|c| !c.is_control()).collect()
+}
+
+/// `s` with `&`, `<` and `>` escaped, for places that read text as markup
+/// (Waybar, notification bodies).
+pub fn markup_escape(s: &str) -> String {
+    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+}
+
 pub fn khz(rate: u32) -> String {
     if rate.is_multiple_of(1000) { format!("{}", rate / 1000) } else { format!("{:.1}", rate as f64 / 1000.0) }
 }

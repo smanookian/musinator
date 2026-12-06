@@ -14,7 +14,7 @@ use crossbeam_channel as cb;
 use serde_json::{Value, json};
 
 use crate::engine::{Engine, EngineView};
-use crate::model::{fmt_time, khz};
+use crate::model::{fmt_time, khz, markup_escape, plain_text};
 
 pub struct Request {
     pub cmd: String,
@@ -161,7 +161,7 @@ pub fn status_view(v: &EngineView) -> Value {
 /// Text for `musinator status`.
 pub fn status_text(v: &Value) -> String {
     let state = v["state"].as_str().unwrap_or("stopped");
-    let Some(title) = v["title"].as_str() else { return format!("{state} · nothing playing") };
+    let Some(title) = v["title"].as_str().map(plain_text) else { return format!("{state} · nothing playing") };
     let icon = match state {
         "playing" => "▶",
         "paused" => "⏸",
@@ -181,12 +181,20 @@ pub fn status_text(v: &Value) -> String {
     if f["resampled"].as_bool() != Some(true) {
         fmt.push_str(" kHz");
     }
-    format!("{icon} {title} — {}  {pos} / {dur}  ({fmt}, vol {}%)", v["artist"].as_str().unwrap_or(""), v["volume"])
+    format!("{icon} {title} — {}  {pos} / {dur}  ({fmt}, vol {}%)", plain_text(v["artist"].as_str().unwrap_or("")), v["volume"])
 }
 
-/// One line of Waybar-style JSON for the Omarchy bar. Empty line when idle.
-pub fn bar_line() -> String {
-    let Ok(v) = call("status") else { return String::new() };
+/// One line of bar JSON. Empty line when idle. `markup`: Waybar reads `text` and
+/// `tooltip` as Pango markup, so `&`, `<` and `>` from tags are escaped; the
+/// Omarchy bar shows plain text and gets them as they are.
+pub fn bar_line(markup: bool) -> String {
+    match call("status") {
+        Ok(v) => bar_json(&v, markup),
+        Err(_) => String::new(),
+    }
+}
+
+fn bar_json(v: &Value, markup: bool) -> String {
     let state = v["state"].as_str().unwrap_or("stopped");
     let Some(title) = v["title"].as_str() else { return String::new() };
     if state == "stopped" {
@@ -202,13 +210,14 @@ pub fn bar_line() -> String {
     } else {
         format!("{icon} {} · {}  {pos}", short(title, 32), short(artist, 24))
     };
-    let tooltip = format!("{}\n{} — {}\n{}", title, artist, v["album"].as_str().unwrap_or(""), status_text(&v));
+    let tooltip = format!("{}\n{} — {}\n{}", title, artist, v["album"].as_str().unwrap_or(""), status_text(v));
+    let (text, tooltip) = if markup { (markup_escape(&text), markup_escape(&tooltip)) } else { (text, tooltip) };
     json!({ "text": text, "tooltip": tooltip, "class": state, "alt": state }).to_string()
 }
 
 #[cfg(test)]
 mod tests {
-    use super::private_dir;
+    use super::{bar_json, private_dir, status_text};
     use std::os::unix::fs::{MetadataExt, PermissionsExt};
 
     #[test]
@@ -235,5 +244,27 @@ mod tests {
         std::fs::create_dir(&elsewhere).unwrap();
         std::os::unix::fs::symlink(&elsewhere, base.path().join(format!("musinator-{me}"))).unwrap();
         assert!(private_dir(base.path(), me).is_err());
+    }
+
+    fn playing(title: &str) -> serde_json::Value {
+        serde_json::json!({ "state": "playing", "title": title, "artist": "Hanna & Barbera", "album": "<Live>", "position": 3.0,
+            "format": { "codec": "MP3", "sample_rate": 44100 }, "volume": 70 })
+    }
+
+    #[test]
+    fn waybar_gets_tags_escaped_the_omarchy_bar_plain() {
+        let w: serde_json::Value = serde_json::from_str(&bar_json(&playing("Tom & Jerry <Live>"), true)).unwrap();
+        assert!(w["text"].as_str().unwrap().contains("Tom &amp; Jerry &lt;Live&gt;"), "{w}");
+        assert!(w["tooltip"].as_str().unwrap().contains("Hanna &amp; Barbera — &lt;Live&gt;"), "{w}");
+        assert!(!w["tooltip"].as_str().unwrap().contains("& "), "nothing left unescaped: {w}");
+        let o: serde_json::Value = serde_json::from_str(&bar_json(&playing("Tom & Jerry <Live>"), false)).unwrap();
+        assert!(o["text"].as_str().unwrap().contains("Tom & Jerry <Live>"), "{o}");
+    }
+
+    #[test]
+    fn status_drops_escape_sequences_from_tags() {
+        let s = status_text(&playing("Evil\u{1b}]0;pwned\u{7}Song\u{9b}2J"));
+        assert!(!s.chars().any(char::is_control), "{s:?}");
+        assert!(s.contains("Evil]0;pwnedSong2J"), "{s:?}");
     }
 }

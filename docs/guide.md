@@ -791,8 +791,11 @@ The module shows `♪ Title · Artist  2:11` and hides when nothing plays.
 ### Waybar
 
 ```jsonc
-"custom/musinator": { "exec": "musinator --bar", "return-type": "json", "interval": 2 }
+"custom/musinator": { "exec": "musinator --waybar", "return-type": "json", "interval": 2 }
 ```
+
+`--waybar` escapes `&`, `<` and `>` in song names, because Waybar reads the text
+as markup. The Omarchy bar shows plain text and uses `--bar`.
 
 ### Media keys and playerctl
 
@@ -827,7 +830,8 @@ musinator prev            # previous song
 musinator stop            # stop
 musinator status          # what is playing
 musinator status --json   # the same, as JSON
-musinator --bar           # one line of JSON for the Omarchy bar or Waybar
+musinator --bar           # one line of JSON for the Omarchy bar
+musinator --waybar        # the same for Waybar (song names escaped for its markup)
 musinator update          # install the newest version (works without the app running)
 musinator --version
 musinator --help

@@ -4,7 +4,7 @@
 
 use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result, anyhow, bail};
@@ -237,7 +237,10 @@ fn refresh_desktop_files(tmp: &Path) {
         }
     }
     // File managers learn the audio types Musinator opens.
-    let _ = Command::new("update-desktop-database").arg(share.join("applications")).status();
+    let apps = share.join("applications");
+    if apps.is_dir() {
+        let _ = Command::new("update-desktop-database").arg(apps).stdout(Stdio::null()).stderr(Stdio::null()).status();
+    }
 }
 
 // ---------------- when to check ----------------
@@ -304,7 +307,7 @@ pub fn cli() -> i32 {
     }
     println!("Musinator v{} is out. You have v{}.\n", rel.version, current());
     for l in &rel.notes {
-        println!("  {l}");
+        println!("  {}", crate::model::plain_text(l));
     }
     println!();
     if let Err(m) = target() {

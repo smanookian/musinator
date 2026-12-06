@@ -322,7 +322,8 @@ impl PlayerInterface for Imp {
 /// icon). Calling this again for the same song updates the open notification.
 pub fn notify(t: &Track, art: Option<&std::path::Path>) {
     let title = t.display_title().to_string();
-    let body = if t.album.is_empty() { t.artist.clone() } else { format!("{} — {}", t.artist, t.album) };
+    // The body may be read as markup (Omarchy's shell does): tags are escaped.
+    let body = crate::model::markup_escape(&if t.album.is_empty() { t.artist.clone() } else { format!("{} — {}", t.artist, t.album) });
     let image = art.map(|p| format!("file://{}", p.display()));
     // Replace the previous song's notification instead of stacking a new one.
     static LAST: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);

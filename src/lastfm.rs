@@ -54,10 +54,8 @@ fn load() -> State {
 fn save(s: &State) {
     let p = path();
     let _ = std::fs::create_dir_all(p.parent().expect("state dir"));
-    let tmp = p.with_extension("json.tmp");
-    if std::fs::write(&tmp, serde_json::to_string(s).unwrap_or_default()).is_ok() {
-        let _ = std::fs::rename(tmp, p);
-    }
+    // Holds the Last.fm session key: only the user may read it.
+    let _ = crate::config::write_private(&p, serde_json::to_string(s).unwrap_or_default().as_bytes());
 }
 
 /// The logged-in user name, if any.
@@ -133,13 +131,7 @@ pub fn login() -> Result<String> {
         bail!("Last.fm didn't start the login: try again in a moment");
     }
     let url = format!("https://www.last.fm/api/auth/?api_key={KEY}&token={token}");
-    if std::process::Command::new("xdg-open")
-        .arg(&url)
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .spawn()
-        .is_err()
-    {
+    if !open_link(&url) {
         bail!("Can't open the browser. Open this page: {url}");
     }
     for _ in 0..60 {
@@ -378,6 +370,19 @@ pub fn list(what: &str) -> Result<Vec<Entry>> {
 
 pub fn profile_url() -> Option<String> {
     user().map(|u| format!("https://www.last.fm/user/{u}"))
+}
+
+/// Open a web page in the browser. Only `https://` links: anything else could
+/// make xdg-open start a program or open a local file.
+pub fn open_link(url: &str) -> bool {
+    url.starts_with("https://")
+        && std::process::Command::new("xdg-open")
+            .arg(url)
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .map(|mut c| std::thread::spawn(move || c.wait()))
+            .is_ok()
 }
 
 pub fn now() -> i64 {

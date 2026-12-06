@@ -111,10 +111,11 @@ All keys can be changed in **Settings → Keys**. Press `?` for searchable help.
 musinator play | pause | toggle | next | prev | stop
 musinator status          # ▶ Night Drive — Neon Harbor  2:11 / 5:37  (FLAC 24/96 → 48 kHz, vol 70%)
 musinator status --json   # full status as JSON
-musinator --bar           # one line of JSON for the Omarchy bar or Waybar
+musinator --bar           # one line of JSON for the Omarchy bar
+musinator --waybar        # the same for Waybar (song names escaped for its markup)
 ```
 
-These talk to the running app. `--bar` prints an empty line when nothing plays, so the module hides.
+These talk to the running app. `--bar` and `--waybar` print an empty line when nothing plays, so the module hides.
 
 **Omarchy bar:** turn on **Settings → Desktop → Show in Omarchy bar**. Musinator adds its module to
 `~/.config/omarchy/shell.json` (it keeps a backup in `shell.json.bak-musinator`) and removes it when you
@@ -123,7 +124,7 @@ turn it off.
 **Waybar:**
 
 ```jsonc
-"custom/musinator": { "exec": "musinator --bar", "return-type": "json", "interval": 2 }
+"custom/musinator": { "exec": "musinator --waybar", "return-type": "json", "interval": 2 }
 ```
 
 ![Omarchy bar module](docs/screenshots/omarchy-bar.png)

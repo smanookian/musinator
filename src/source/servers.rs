@@ -118,9 +118,7 @@ impl Servers {
         let saved: Vec<Saved> = self.list.read().iter().map(|s| s.saved.clone()).collect();
         std::fs::create_dir_all(crate::config::config_dir())?;
         let p = path();
-        std::fs::write(&p, serde_json::to_string_pretty(&saved)?)?;
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o600))?;
+        crate::config::write_private(&p, serde_json::to_string_pretty(&saved)?.as_bytes())?;
         Ok(())
     }
 

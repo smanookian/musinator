@@ -811,13 +811,11 @@ impl App {
                 }
                 Some(Side::Node { node, .. }) if node == LASTFM_PROFILE => {
                     if let Some(u) = crate::lastfm::profile_url() {
-                        let _ = std::process::Command::new("xdg-open")
-                            .arg(u)
-                            .stdout(std::process::Stdio::null())
-                            .stderr(std::process::Stdio::null())
-                            .spawn()
-                            .map(|mut c| std::thread::spawn(move || c.wait()));
-                        self.info("Opening your Last.fm profile");
+                        if crate::lastfm::open_link(&u) {
+                            self.info("Opening your Last.fm profile");
+                        } else {
+                            self.error(format!("Can't open the browser. Open this page: {u}"));
+                        }
                     }
                 }
                 Some(Side::Node { node, .. }) if node == RADIO_ADD => {

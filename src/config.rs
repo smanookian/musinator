@@ -115,6 +115,20 @@ pub fn data_dir() -> PathBuf {
     d
 }
 
+/// Write a file only the user may read (logins, tokens): a temp file made with
+/// mode 0600, then moved over the old one, so it is never readable by others.
+pub fn write_private(path: &std::path::Path, data: &[u8]) -> std::io::Result<()> {
+    use std::io::Write;
+    use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+    let tmp = path.with_extension("tmp");
+    let _ = std::fs::remove_file(&tmp);
+    let mut f = std::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(&tmp)?;
+    f.write_all(data)?;
+    f.set_permissions(std::fs::Permissions::from_mode(0o600))?;
+    drop(f);
+    std::fs::rename(tmp, path)
+}
+
 pub fn cache_dir() -> PathBuf {
     std::env::var_os("XDG_CACHE_HOME").map(PathBuf::from).unwrap_or_else(|| home().join(".cache")).join("musinator")
 }
@@ -523,6 +537,19 @@ mod tests {
         assert_eq!(music_dir_from("XDG_MUSIC_DIR=\"/data/Music\"").as_deref(), Some("/data/Music"));
         assert_eq!(music_dir_from("XDG_MUSIC_DIR=\"$HOME/\"").as_deref(), None, "turned off: keep ~/Music");
         assert_eq!(music_dir_from("XDG_VIDEOS_DIR=\"$HOME/Videos\"").as_deref(), None);
+    }
+
+    #[test]
+    fn login_files_are_only_readable_by_the_user() {
+        use std::os::unix::fs::PermissionsExt;
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("servers.json");
+        std::fs::write(&p, "old").unwrap();
+        std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o644)).unwrap();
+        write_private(&p, b"token").unwrap();
+        assert_eq!(std::fs::read_to_string(&p).unwrap(), "token");
+        assert_eq!(std::fs::metadata(&p).unwrap().permissions().mode() & 0o777, 0o600);
+        assert_eq!(std::fs::read_dir(d.path()).unwrap().count(), 1, "no temp file left");
     }
 
     #[test]
