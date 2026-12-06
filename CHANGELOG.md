@@ -2,6 +2,22 @@
 
 The section for a version becomes its release notes on GitHub and in the update window (`U`).
 
+## Unreleased
+
+### Safer
+
+- Updates are unpacked in Musinator's own data folder, which only you can open, instead of the shared temp folder. On a shared computer, another user could otherwise swap the new program during the update. Updates now also work where `/tmp` doesn't allow running programs. Suggested by Bryan Everly.
+- The built-in SQLite is updated (3.54.1) for a security fix (RUSTSEC-2026-0459).
+- Without `XDG_RUNTIME_DIR`, the control socket goes in a folder only you can open, instead of the shared temp folder.
+- The Last.fm login file can only be read by you (like the server logins already were).
+- Song names with control characters can't change your terminal through `musinator status`.
+- Musinator's build checks pin the tools they use to exact versions and check dependencies for security advisories every week. Suggested by Bryan Everly.
+
+### Changed
+
+- Waybar: use `musinator --waybar`. It escapes `&`, `<` and `>`, so songs like "Tom & Jerry" show correctly. The Omarchy bar keeps `--bar`.
+- Song notifications show `&`, `<` and `>` in names correctly.
+
 ## 0.1.13
 
 ### New
