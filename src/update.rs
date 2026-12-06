@@ -149,17 +149,34 @@ pub fn install(rel: &Release) -> Result<PathBuf> {
     let sums = download(&rel.sha_url, 4096).context("the checksum file")?;
     let want = String::from_utf8_lossy(&sums).split_whitespace().next().unwrap_or_default().to_ascii_lowercase();
     let tar = download(&rel.tar_url, 200 << 20).context("the download")?;
-    let got: String = Sha256::digest(&tar).iter().map(|b| format!("{b:02x}")).collect();
-    if want.len() != 64 || got != want {
+    if !checksum_ok(&tar, &want) {
         bail!("the download is damaged (its checksum does not match): try again");
     }
 
-    let tmp = std::env::temp_dir().join(format!("musinator-update-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&tmp);
-    std::fs::create_dir_all(&tmp)?;
+    let tmp = work_dir(&crate::config::data_dir())?;
     let res = unpack_and_swap(&tmp, &tar, &rel.version, &exe);
     let _ = std::fs::remove_dir_all(&tmp);
     res.map(|()| exe)
+}
+
+/// True when `data` has the SHA-256 `want` (lowercase hex).
+fn checksum_ok(data: &[u8], want: &str) -> bool {
+    let got: String = Sha256::digest(data).iter().map(|b| format!("{b:02x}")).collect();
+    want.len() == 64 && got == want
+}
+
+/// A fresh folder for unpacking, inside `base` (the data folder, which only the
+/// user can open), so no other user on the computer can put files in it.
+/// `create` refuses a folder that is already there, so a leftover is removed first.
+fn work_dir(base: &Path) -> Result<PathBuf> {
+    use std::os::unix::fs::DirBuilderExt;
+    let dir = base.join(format!("update-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::DirBuilder::new()
+        .mode(0o700)
+        .create(&dir)
+        .with_context(|| format!("can't make a folder for the download in {}", base.display()))?;
+    Ok(dir)
 }
 
 fn download(url: &str, max: u64) -> Result<Vec<u8>> {
@@ -241,7 +258,6 @@ fn load() -> State {
 }
 
 fn store(s: &State) {
-    let _ = std::fs::create_dir_all(crate::config::data_dir());
     let _ = std::fs::write(state_path(), serde_json::to_string(s).unwrap_or_default());
 }
 
@@ -343,6 +359,28 @@ mod tests {
     fn a_release_without_our_download_is_refused() {
         let v = serde_json::json!({ "tag_name": "v0.2.0", "assets": [{ "name": ASSET, "browser_download_url": "u" }] });
         assert!(parse_release(&v).unwrap_err().to_string().contains("no download"));
+    }
+
+    #[test]
+    fn damaged_download_is_refused() {
+        // The published SHA-256 of "abc" (FIPS 180-2), not one computed here.
+        let good = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        assert!(checksum_ok(b"abc", good));
+        assert!(!checksum_ok(b"abd", good));
+        assert!(!checksum_ok(b"abc", ""));
+    }
+
+    #[test]
+    fn download_folder_is_private_and_fresh() {
+        use std::os::unix::fs::PermissionsExt;
+        let base = tempfile::tempdir().unwrap();
+        let dir = work_dir(base.path()).unwrap();
+        assert!(dir.starts_with(base.path()));
+        assert_eq!(std::fs::metadata(&dir).unwrap().permissions().mode() & 0o777, 0o700);
+        // Anything left over from an earlier try is cleared out.
+        std::fs::write(dir.join("musinator"), b"old").unwrap();
+        let again = work_dir(base.path()).unwrap();
+        assert!(!again.join("musinator").exists());
     }
 
     #[test]

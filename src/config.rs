@@ -105,8 +105,14 @@ pub fn config_dir() -> PathBuf {
     std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from).unwrap_or_else(|| home().join(".config")).join("musinator")
 }
 
+/// Musinator's data folder (library, podcasts, update downloads). Created if
+/// missing, and only the user may open it.
 pub fn data_dir() -> PathBuf {
-    std::env::var_os("XDG_DATA_HOME").map(PathBuf::from).unwrap_or_else(|| home().join(".local/share")).join("musinator")
+    use std::os::unix::fs::PermissionsExt;
+    let d = std::env::var_os("XDG_DATA_HOME").map(PathBuf::from).unwrap_or_else(|| home().join(".local/share")).join("musinator");
+    let _ = std::fs::create_dir_all(&d);
+    let _ = std::fs::set_permissions(&d, std::fs::Permissions::from_mode(0o700));
+    d
 }
 
 pub fn cache_dir() -> PathBuf {
