@@ -30,7 +30,7 @@ pipewire = { version = "0.10", features = ["v0_3_49"] }
 ratatui = "0.30"
 ratatui-image = { version = "11", default-features = false, features = ["crossterm"] }
 rayon = "1"
-rtrb = "0.3"
+rtrb = "0.4"
 rusqlite = { version = "0.43", features = ["bundled"] }
 rustfft = "6"
 serde = { version = "1", features = ["derive"] }
