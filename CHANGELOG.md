@@ -2,6 +2,13 @@
 
 The section for a version becomes its release notes on GitHub and in the update window (`U`).
 
+## 0.1.15
+
+### Safer
+
+- Updated the JSON reader for two security fixes (RUSTSEC-2026-0649, RUSTSEC-2026-0650). A broken or hostile reply from a music server, radio directory or podcast service could make Musinator crash.
+- Other libraries updated, including the audio buffer and a fix in a system library (RUSTSEC-2026-0486).
+
 ## 0.1.14
 
 ### Safer
