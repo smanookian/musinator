@@ -102,10 +102,7 @@ pub fn login(url: &str, user: &str, password: &str) -> Result<Login> {
     }
 
     // plex.tv account. A 2FA code may be glued to the end of the password.
-    let (pw, code) = match password.len().checked_sub(6).map(|i| password.split_at(i)) {
-        Some((p, c)) if c.chars().all(|ch| ch.is_ascii_digit()) => (p, Some(c)),
-        _ => (password, None),
-    };
+    let (pw, code) = split_code(password);
     let sign_in = |pw: &str, code: Option<&str>| -> Result<(u16, Value)> {
         let mut form = vec![("login", user), ("password", pw)];
         if let Some(c) = code {
@@ -447,5 +444,30 @@ impl Source for PlexSource {
 
     fn lyrics(&self, _r: &TrackRef) -> Result<Option<Lyrics>> {
         Ok(None)
+    }
+}
+
+/// Split a two-factor code (6 digits) off the end of `password`. Counts in
+/// characters, so passwords with letters like ä or é don't crash it.
+fn split_code(password: &str) -> (&str, Option<&str>) {
+    match password.len().checked_sub(6).filter(|&i| password.is_char_boundary(i)).map(|i| password.split_at(i)) {
+        Some((p, c)) if c.chars().all(|ch| ch.is_ascii_digit()) => (p, Some(c)),
+        _ => (password, None),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::split_code;
+
+    #[test]
+    fn two_factor_code_splits_off_any_password() {
+        assert_eq!(split_code("secret123456"), ("secret", Some("123456")));
+        assert_eq!(split_code("pässwort123456"), ("pässwort", Some("123456")));
+        // Non-ASCII letters right before the end used to crash (byte index not a char boundary).
+        assert_eq!(split_code("xä12345"), ("xä12345", None));
+        assert_eq!(split_code("motdepassé"), ("motdepassé", None));
+        assert_eq!(split_code("12345"), ("12345", None));
+        assert_eq!(split_code(""), ("", None));
     }
 }
