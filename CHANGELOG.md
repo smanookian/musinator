@@ -2,6 +2,12 @@
 
 The section for a version becomes its release notes on GitHub and in the update window (`U`).
 
+## 0.1.16
+
+### New
+
+- **Plex** music libraries: add your Plex server in Settings → Library → Music servers. Sign in with your plex.tv account (with two-factor login, put the 6-digit code right after the password), or with an X-Plex-Token. Artists, albums, playlists, search, covers, original-quality streaming with seeking, and plays reported to Plex. Thanks to @unionjones (#3).
+
 ## 0.1.15
 
 ### Safer
