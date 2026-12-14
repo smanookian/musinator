@@ -359,8 +359,8 @@ Under **Podcasts** in the Library pane:
 
 ## Music servers
 
-Navidrome, Jellyfin and other Subsonic servers (Gonic, Airsonic, Ampache, …).
-Musinator finds out which kind it is.
+Navidrome, Jellyfin, other Subsonic servers (Gonic, Airsonic, Ampache, …) and
+Plex. Musinator finds out which kind it is.
 
 Add one: **Settings → Library → Music servers**, then:
 
@@ -370,6 +370,10 @@ Add one: **Settings → Library → Music servers**, then:
 - `d` removes it.
 
 Only a login token is saved, never your password.
+
+Plex: sign in with your plex.tv user name (or email) and password. With
+two-factor login on, put the 6-digit code right after the password. Or type
+`token` as the user name and an X-Plex-Token as the password.
 
 Each server gets its own section in the Library pane: **Artists**, **Albums**,
 **Recently added**, **Playlists**. The main search (`/`) finds songs on all
@@ -541,7 +545,7 @@ Changes apply at once and are saved.
 | Save lyrics next to songs | Off | Lyrics found online also go into an `.lrc` file next to the song. |
 | Rescan now | | Scans the music folders again. |
 | Import playlist | | Imports an `.m3u8` file. |
-| Music servers | None | Navidrome, Jellyfin or other Subsonic servers. |
+| Music servers | None | Navidrome, Jellyfin, other Subsonic servers or Plex. |
 | Download new podcast episodes | Off | Keeps the newest episode of each show on disk. |
 
 ### Desktop
