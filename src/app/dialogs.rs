@@ -1085,12 +1085,38 @@ impl Dialog {
         }
     }
 
+    /// Rows the window needs for this dialog to fit. Lower windows get a one-line
+    /// note instead: the dialogs draw at fixed offsets and would run off the screen.
+    fn rows_needed(&self) -> u16 {
+        match self {
+            Dialog::Eq { .. } => 24,
+            Dialog::Tags(e) if e.mb.is_none() => e.rows().len() as u16 + 10,
+            Dialog::Sleep { .. } => SLEEP.len() as u16 + 6,
+            // Short questions: they must work in a small mini-mode window too.
+            Dialog::Quit | Dialog::Confirm { .. } | Dialog::Input { .. } => 7,
+            _ => 12,
+        }
+    }
+
     pub fn draw(&mut self, f: &mut Frame, app: &mut App) {
         let area = f.area();
         let t = app.theme.clone();
         let muted = Style::default().fg(c(t.muted)).bg(c(t.dialog_bg));
         let text = Style::default().fg(c(t.fg)).bg(c(t.dialog_bg));
         let bold = text.add_modifier(Modifier::BOLD);
+        let need = self.rows_needed();
+        if area.height < need {
+            let what = match self {
+                Dialog::Eq { .. } => "the equalizer",
+                Dialog::Tags(_) => "the tag editor",
+                _ => "this window",
+            };
+            let row = Rect { y: area.y + area.height - 1, height: 1, ..area };
+            f.render_widget(Clear, row);
+            fill(f.buffer_mut(), row, t.dialog_bg);
+            put(f.buffer_mut(), row.x, row.y, &format!(" Make the window taller for {what} ({need} rows) · esc close"), row.width, bold);
+            return;
+        }
         match self {
             Dialog::Quit => {
                 let inner = frame(f, app, 44, 5, "Quit");
