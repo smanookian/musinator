@@ -2,6 +2,16 @@
 
 The section for a version becomes its release notes on GitHub and in the update window (`U`).
 
+## 0.1.17
+
+### Fixed
+
+- Opening the equalizer (or another window like Settings or the tag editor) in a low terminal window, like a small split, crashed Musinator. It now shows "Make the window taller" at the bottom until there is room. Thanks to @Funkinmofo for the report (#14).
+
+### Changed
+
+- Tag reading and writing library updated (lofty 0.26) with many fixes for unusual files.
+
 ## 0.1.16
 
 ### New
