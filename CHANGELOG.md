@@ -2,6 +2,16 @@
 
 The section for a version becomes its release notes on GitHub and in the update window (`U`).
 
+## 0.1.19
+
+### Fixed
+
+- With `NO_COLOR` set, album covers in Kitty and Ghostty were blank. Musinator still draws its screen without colours then, but the covers now show.
+
+### Changed
+
+- Picture library updated (ratatui-image 12). Covers look the same in Kitty, Ghostty and other terminals, also inside tmux; asking the terminal about pictures at start no longer risks swallowing the first key press.
+
 ## 0.1.18
 
 ### Changed
