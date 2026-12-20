@@ -2,6 +2,14 @@
 
 The section for a version becomes its release notes on GitHub and in the update window (`U`).
 
+## 0.1.18
+
+### Changed
+
+- The built-in database (SQLite) updated to 3.55.0, with many fixes. Your library carries over as it is.
+- Scanning the music folders now uses a new version of the folder walker that copes better with folders being renamed or moved during a scan.
+- Small library updates (podcast feed reader and others).
+
 ## 0.1.17
 
 ### Fixed
