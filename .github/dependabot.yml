@@ -23,6 +23,10 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "mpris-server"
         versions: [">=0.11"]
+      # ureq 3.6 switches TLS from ring to aws-lc-rs (a large C library built
+      # from source). Staying on ring until we switch on purpose.
+      - dependency-name: "ureq"
+        versions: [">=3.6"]
 
   # Actions used by the workflows in .github/workflows.
   - package-ecosystem: "github-actions"
