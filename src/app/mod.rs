@@ -230,6 +230,12 @@ pub struct App {
     next_tick: Option<Instant>,
     last_viz: Instant,
     pub viz_area: Rect,
+    /// NO_COLOR is set: the screen is drawn without colours, except the pictures.
+    pub no_color: bool,
+    /// Where pictures were drawn this frame and their cells as drawn (with NO_COLOR
+    /// these keep their colours).
+    pub pic_rects: Vec<Rect>,
+    pub pic_cells: Vec<ratatui::buffer::Cell>,
     /// Areas from the last draw, for mouse clicks.
     pub hit: draw::Hits,
     pub search_hits: SearchHits,
@@ -2012,6 +2018,13 @@ pub fn run(cfg: Config, open: Vec<std::path::PathBuf>) -> Result<()> {
     let ipc_rx = ipc::serve()?;
 
     // Terminal.
+    // NO_COLOR (https://no-color.org): crossterm would drop every colour, and with them
+    // the pictures, which Kitty finds through the colour of their cells. Musinator
+    // leaves out the colours itself instead (draw::strip_colors), so the pictures stay.
+    let no_color = std::env::var_os("NO_COLOR").is_some_and(|v| !v.is_empty());
+    if no_color {
+        crossterm::style::force_color_output(true);
+    }
     let mut terminal = ratatui::init();
     crossterm::execute!(std::io::stdout(), crossterm::event::EnableMouseCapture)?;
     // Asking the terminal about pictures: screen and the Linux console don't answer,
@@ -2117,6 +2130,9 @@ pub fn run(cfg: Config, open: Vec<std::path::PathBuf>) -> Result<()> {
         next_tick: None,
         last_viz: Instant::now(),
         viz_area: Rect::default(),
+        no_color,
+        pic_rects: Vec::new(),
+        pic_cells: Vec::new(),
         hit: Default::default(),
         search_hits: Default::default(),
         search_seq: 0,

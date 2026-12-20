@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use musinator_themes::{Rgb, Theme};
 use ratatui::Frame;
-use ratatui::buffer::Buffer;
+use ratatui::buffer::{Buffer, Cell};
 use ratatui::layout::{Position, Rect, Size};
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::widgets::{Block, BorderType, Borders};
@@ -133,6 +133,44 @@ pub fn hints(app: &App, items: &[(Action, &str)]) -> String {
 }
 
 pub fn draw(f: &mut Frame, app: &mut App) {
+    app.pic_rects.clear();
+    app.pic_cells.clear();
+    draw_screen(f, app);
+    if app.no_color {
+        strip_colors(f.buffer_mut(), &app.pic_rects, &app.pic_cells);
+    }
+}
+
+/// Plain colours everywhere except on the cells a picture drew (Kitty finds a picture
+/// through the colour of its cells; half-blocks are made of colours) and that nothing
+/// was drawn over later, like a dialog.
+fn strip_colors(buf: &mut Buffer, pics: &[Rect], drawn: &[Cell]) {
+    let saved: Vec<(Position, &Cell)> = pics
+        .iter()
+        .flat_map(|r| r.positions())
+        .zip(drawn)
+        .filter(|(pos, cell)| buf.cell(*pos).is_some_and(|now| now.symbol() == cell.symbol()))
+        .collect();
+    for cell in buf.content.iter_mut() {
+        cell.fg = Color::Reset;
+        cell.bg = Color::Reset;
+    }
+    for (pos, cell) in saved {
+        buf[pos].fg = cell.fg;
+        buf[pos].bg = cell.bg;
+    }
+}
+
+/// Keep a picture's cells as drawn, for strip_colors (only needed with NO_COLOR).
+fn remember_picture(buf: &Buffer, app: &mut App, r: Rect) {
+    if app.no_color {
+        let r = r.intersection(buf.area);
+        app.pic_rects.push(r);
+        app.pic_cells.extend(r.positions().map(|p| buf[p].clone()));
+    }
+}
+
+fn draw_screen(f: &mut Frame, app: &mut App) {
     let area = f.area();
     fill(f.buffer_mut(), area, app.theme.bg);
     f.buffer_mut().set_style(area, Style::default().fg(c(app.theme.fg)));
@@ -549,6 +587,7 @@ fn art_or_placeholder(f: &mut Frame, app: &mut App, area: Rect, art: Option<&cra
                 height: a2.height.min(area.height),
             };
             f.render_widget(Image::new(proto), r);
+            remember_picture(f.buffer_mut(), app, r);
             return;
         }
     }
@@ -1150,6 +1189,7 @@ fn full_lyrics(f: &mut Frame, app: &mut App, area: Rect) {
                     height: s.height.min(band.height),
                 };
                 f.render_widget(Image::new(&proto), r);
+                remember_picture(f.buffer_mut(), app, r);
             }
         }
         Some((l, _)) => {
@@ -1326,5 +1366,32 @@ mod grid_tests {
             let (cols, cell) = super::grid_columns(w);
             assert!(cell >= 20 && cols as u16 * cell <= w, "width {w}: {cols}×{cell}");
         }
+    }
+}
+
+#[cfg(test)]
+mod no_color_tests {
+    use super::*;
+
+    #[test]
+    fn no_color_keeps_only_the_picture_colours() {
+        let red = Color::Rgb(200, 0, 0);
+        let mut buf = Buffer::empty(Rect::new(0, 0, 4, 1));
+        for x in 0..4 {
+            buf[(x, 0)].set_fg(red).set_bg(red);
+        }
+        // The picture covers the first three cells: a Kitty placeholder, a half-block
+        // and a blank cell of one colour.
+        buf[(0, 0)].set_symbol("\u{10EEEE}\u{305}\u{305}");
+        buf[(1, 0)].set_char('\u{2580}');
+        let pic = Rect::new(0, 0, 3, 1);
+        let drawn: Vec<Cell> = pic.positions().map(|p| buf[p].clone()).collect();
+        // Then a dialog writes over the third cell.
+        buf[(2, 0)].set_char('x');
+        strip_colors(&mut buf, &[pic], &drawn);
+        let fg: Vec<Color> = (0..4).map(|x| buf[(x, 0)].fg).collect();
+        let bg: Vec<Color> = (0..4).map(|x| buf[(x, 0)].bg).collect();
+        assert_eq!(fg, [red, red, Color::Reset, Color::Reset]);
+        assert_eq!(bg, [red, red, Color::Reset, Color::Reset]);
     }
 }
