@@ -38,7 +38,7 @@ serde_json = { version = "1", features = ["preserve_order"] }
 symphonia = { version = "0.6", features = ["all-codecs", "all-formats"] }
 toml = "1"
 unicode-width = "0.2"
-walkdir = "2"
+walkdir = "3"
 ureq = "3"
 ab_glyph = "0.2"
 zbus = "5"
