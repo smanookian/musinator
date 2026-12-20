@@ -180,7 +180,10 @@ pub fn protocol(picker: &Picker, img: DynamicImage, id: u32) -> Option<Protocol>
     if picker.protocol_type() == ProtocolType::Kitty {
         // zlib (o=z): Kitty and Ghostty both read it; transparent areas shrink to almost nothing.
         let compress = true;
-        Kitty::new(img, cells, id, picker.tmux_detected(), compress).ok().map(Protocol::Kitty)
+        // Shared memory only works when the terminal runs on this machine and not
+        // through tmux; Musinator does not probe for it, so always send the pixels.
+        let shared_memory = false;
+        Kitty::new(img, cells, id, picker.tmux_detected(), compress, shared_memory).ok().map(Protocol::Kitty)
     } else {
         picker.new_protocol(img, cells, Resize::Fit(None)).ok()
     }
