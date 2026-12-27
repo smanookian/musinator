@@ -2331,42 +2331,6 @@ fn watch_omarchy(tx: cb::Sender<()>) -> Option<notify::RecommendedWatcher> {
     Some(w)
 }
 
-#[cfg(test)]
-mod plain_tests {
-    #[test]
-    fn drops_os_error_codes() {
-        assert_eq!(super::plain("can't open x: No such file or directory (os error 2)"), "can't open x: No such file or directory");
-        assert_eq!(super::plain("fine"), "fine");
-    }
-
-    #[test]
-    fn konsole_gets_pictures_from_26_08() {
-        assert!(super::konsole_draws_kitty(Some("260803")));
-        assert!(super::konsole_draws_kitty(Some("260800")));
-        assert!(!super::konsole_draws_kitty(Some("260400")));
-        assert!(!super::konsole_draws_kitty(None));
-        assert!(!super::konsole_draws_kitty(Some("")));
-    }
-
-    #[test]
-    fn item_steps_cross_grid_rows_and_stop_at_the_ends() {
-        // 12 albums in a grid of 7 columns: the rows are 0..=6 and 7..=11.
-        let n = 12;
-        assert_eq!(super::step(6, 1, n), 7, "end of the first row to the start of the second");
-        assert_eq!(super::step(7, -1, n), 6, "and back");
-        assert_eq!(super::step(11, 1, n), 11, "stops at the last album");
-        assert_eq!(super::step(0, -1, n), 0, "stops at the first album");
-        // From the first album, stepping forward visits each one in reading order, then stays on the last.
-        let mut c = 0;
-        for want in (1..n).chain([n - 1, n - 1]) {
-            c = super::step(c, 1, n);
-            assert_eq!(c, want);
-        }
-        assert_eq!(super::step(0, 1, 0), 0, "empty list");
-        assert_eq!(super::step(0, -1, 0), 0, "empty list");
-    }
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Sleep {
     At(Instant),
@@ -2568,5 +2532,41 @@ impl App {
         let i = cur?;
         let sung = lrc::words_sung(l, i, self.word_clock())?;
         Some((l.words[i].iter().map(|w| w.1.clone()).collect(), sung))
+    }
+}
+
+#[cfg(test)]
+mod plain_tests {
+    #[test]
+    fn drops_os_error_codes() {
+        assert_eq!(super::plain("can't open x: No such file or directory (os error 2)"), "can't open x: No such file or directory");
+        assert_eq!(super::plain("fine"), "fine");
+    }
+
+    #[test]
+    fn konsole_gets_pictures_from_26_08() {
+        assert!(super::konsole_draws_kitty(Some("260803")));
+        assert!(super::konsole_draws_kitty(Some("260800")));
+        assert!(!super::konsole_draws_kitty(Some("260400")));
+        assert!(!super::konsole_draws_kitty(None));
+        assert!(!super::konsole_draws_kitty(Some("")));
+    }
+
+    #[test]
+    fn item_steps_cross_grid_rows_and_stop_at_the_ends() {
+        // 12 albums in a grid of 7 columns: the rows are 0..=6 and 7..=11.
+        let n = 12;
+        assert_eq!(super::step(6, 1, n), 7, "end of the first row to the start of the second");
+        assert_eq!(super::step(7, -1, n), 6, "and back");
+        assert_eq!(super::step(11, 1, n), 11, "stops at the last album");
+        assert_eq!(super::step(0, -1, n), 0, "stops at the first album");
+        // From the first album, stepping forward visits each one in reading order, then stays on the last.
+        let mut c = 0;
+        for want in (1..n).chain([n - 1, n - 1]) {
+            c = super::step(c, 1, n);
+            assert_eq!(c, want);
+        }
+        assert_eq!(super::step(0, 1, 0), 0, "empty list");
+        assert_eq!(super::step(0, -1, 0), 0, "empty list");
     }
 }
