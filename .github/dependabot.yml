@@ -15,14 +15,7 @@ updates:
         update-types: ["minor", "patch"]
     commit-message:
       prefix: "deps"
-    # zbus 6 drops zbus::blocking, which the desktop notifications use
-    # (src/mpris.rs, through mpris_server::zbus), and mpris-server 0.11 moves
-    # to zbus 6. Revisit both together.
     ignore:
-      - dependency-name: "zbus"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "mpris-server"
-        versions: [">=0.11"]
       # ureq 3.6 switches TLS from ring to aws-lc-rs (a large C library built
       # from source). Staying on ring until we switch on purpose.
       - dependency-name: "ureq"

@@ -329,21 +329,25 @@ pub fn notify(t: &Track, art: Option<&std::path::Path>) {
     static LAST: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
     use std::sync::atomic::Ordering::Relaxed;
     std::thread::spawn(move || {
-        let Ok(c) = mpris_server::zbus::blocking::Connection::session() else { return };
-        let mut hints: std::collections::HashMap<&str, mpris_server::zbus::zvariant::Value> = std::collections::HashMap::new();
-        if let Some(img) = image {
-            hints.insert("image-path", img.into());
-        }
-        let icon = "musinator";
-        let reply = c.call_method(
-            Some("org.freedesktop.Notifications"),
-            "/org/freedesktop/Notifications",
-            Some("org.freedesktop.Notifications"),
-            "Notify",
-            &("Musinator", LAST.load(Relaxed), icon, title, body, Vec::<&str>::new(), hints, 4000i32),
-        );
-        if let Some(id) = reply.ok().and_then(|r| r.body().deserialize::<u32>().ok()) {
-            LAST.store(id, Relaxed);
-        }
+        async_io::block_on(async move {
+            let Ok(c) = mpris_server::zbus::Connection::session().await else { return };
+            let mut hints: std::collections::HashMap<&str, mpris_server::zbus::Variant> = std::collections::HashMap::new();
+            if let Some(img) = image {
+                hints.insert("image-path", img.into());
+            }
+            let icon = "musinator";
+            let reply = c
+                .call_method(
+                    Some("org.freedesktop.Notifications"),
+                    "/org/freedesktop/Notifications",
+                    Some("org.freedesktop.Notifications"),
+                    "Notify",
+                    &("Musinator", LAST.load(Relaxed), icon, title, body, Vec::<&str>::new(), hints, 4000i32),
+                )
+                .await;
+            if let Some(id) = reply.ok().and_then(|r| r.body().deserialize::<u32>().ok()) {
+                LAST.store(id, Relaxed);
+            }
+        });
     });
 }
