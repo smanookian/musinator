@@ -2,6 +2,16 @@
 
 The section for a version becomes its release notes on GitHub and in the update window (`U`).
 
+## 0.1.20
+
+### Fixed
+
+- Security fix for media keys and song notifications (D-Bus library zbus 6.9, RUSTSEC-2026-0724): one specially made message from another program could stop Musinator's media keys and notifications until a restart. Playback was never affected.
+
+### Changed
+
+- Musinator is on the AUR: `yay -S musinator-bin`, kept up to date by Rafael Dominiquini.
+
 ## 0.1.19
 
 ### Fixed
