@@ -21,7 +21,8 @@ Facts used below (checked 2026-11-09):
 - 22 built-in themes plus "match Omarchy" (follows theme changes live).
 - Idle CPU near 0%; the visualizer stays under 5% of one core.
 - Online only when you use it: LRCLIB (lyrics), radio-browser.info, podcast feeds, MusicBrainz, your servers, Last.fm.
-- Not there yet: Spotify, AUR package (install script works), Linux x86_64 only.
+- AUR: `musinator-bin` (`yay -S musinator-bin`), kept up to date by Rafael Dominiquini.
+- Not there yet: Spotify, Linux x86_64 only.
 
 Links:
 - Repo: https://github.com/smanookian/musinator
@@ -50,6 +51,7 @@ Step-by-step process for next time: `~/Projects/Stevinator/docs/LAUNCH_PLAYBOOK.
 | r/commandline | open: **on or after 2026-11-23**, written by you, flair Terminal User Interface |
 | Bluesky | ✓ posted (@stevinator.com; reply tagging @ratatui.rs) |
 | Mastodon | not used |
+| AUR | ✓ `musinator-bin` since 2026-12-05, maintained by Rafael Dominiquini (not by us) |
 
 ---
 
@@ -426,7 +428,7 @@ I hope to see you next time. Steve out. Tschau!
 - **Blog post first.** Publish the stevinator.com post, then link it from every post.
 - **Lead with what you see.** The GIF first; covers, lyrics and themes are the hook.
 - **Numbers over adjectives.** "Gapless in every format, near 0% CPU idle" beats "blazing fast".
-- **Name the limits first:** Linux x86_64 only, no Spotify, no AUR package yet.
+- **Name the limits first:** Linux x86_64 only, no Spotify.
 - **Don't trash other players.** cmus, ncmpcpp, rmpc, kew and termusic are good; say what is
   different, not what is worse.
 - **Post when you can stay for a few hours.** The first hour of comments brings the real bug

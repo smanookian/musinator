@@ -47,7 +47,7 @@ git clone https://github.com/smanookian/musinator && cd musinator && ./install.s
 
 Needs PipeWire and libopus (`sudo pacman -S pipewire opus`). Building needs Rust, clang and `libpipewire` headers.
 
-An AUR package (`musinator-bin`) is coming.
+**Arch (AUR):** `yay -S musinator-bin` (or `paru -S musinator-bin`). The package is kept up to date by Rafael Dominiquini, thanks! Updates then come through your AUR helper.
 
 **Updates:** at the first start Musinator asks whether it may check GitHub once a day. When a new version is out, press `U`: it shows what's new, installs it (checksum-verified) and restarts. Or run `musinator update`. See the [guide](docs/guide.md#updates).
 
